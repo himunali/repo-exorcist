@@ -1,0 +1,1 @@
+{"$schema":"https://openapi.vercel.sh/vercel.json","buildCommand":"npm install --include=dev && npm run build","functions":{"api/*.ts":{"includeFiles":["packages/engine/fixtures/haunted/**","node_modules/typescript/lib/*.d.ts"],"maxDuration":10}},"outputDirectory":"apps/web/dist"}

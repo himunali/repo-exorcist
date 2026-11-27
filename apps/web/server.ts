@@ -14,10 +14,13 @@
  * The token is used in memory for the duration of the request and never
  * written to disk, logged, or included in any response.
  *
- * In production (Render, single port) this same server also serves the
- * built dashboard from apps/web/dist — GET / and static assets fall
- * through to serveStatic() below; /api/* routes always win. In dev the
- * Vite dev server serves the frontend instead (proxy /api → :3001).
+ * In production the same server also serves the built dashboard from
+ * apps/web/dist — GET / and static assets fall through to serveStatic()
+ * below; /api/* routes always win. In dev the Vite dev server serves the
+ * frontend instead (proxy /api → :3001). On Vercel the same three routes
+ * are served by serverless functions in api/ instead (see vercel.json);
+ * server.ts stays for local use and for hosts that run a long-lived
+ * Node process (Render's free tier is blocked for this account, Nov 2026).
  *
  * Run with:  npx tsx apps/web/server.ts
  */

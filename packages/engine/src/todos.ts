@@ -5,12 +5,21 @@
  * When git history is unavailable, the comment is reported with
  * ageDays = undefined and the epitaph notes "age unknown".
  *
+ * Blame fallback: if `git blame` fails (no git binary, no .git — e.g. the
+ * demo fixture running on a serverless host like Vercel), the detector
+ * reads precomputed blame data from `.exorcist-blame.json` in the repo
+ * root when present. That file ships with the haunted fixture (generated
+ * from its backdated 2020-01-01 commit), so the fixture reports the same
+ * TODO ages on every host. For any other repo without the file, behaviour
+ * is unchanged: ageDays = undefined, comment still reported as haunted.
+ *
  * Uses the TypeScript compiler API to scan comment ranges — no regex over
  * source code for comment detection.  Git blame is shelled out per file
  * (batch: one blame call per file, not per line).
  */
 
 import * as path from 'node:path';
+import * as fs from 'node:fs';
 import { execSync } from 'node:child_process';
 import * as ts from 'typescript';
 import type { Ghost } from './types.js';
@@ -141,7 +150,8 @@ type BlameData = Map<number, number>;
 /**
  * Run `git blame --porcelain` on `filePath` and return a map of
  * line number → commit timestamp.  Returns null when git is unavailable
- * or the file has no git history.
+ * or the file has no git history.  Falls back to the repo's precomputed
+ * `.exorcist-blame.json` (see module header) when git fails.
  */
 function loadBlame(filePath: string, repoRoot: string): BlameData | null {
   try {
@@ -151,8 +161,44 @@ function loadBlame(filePath: string, repoRoot: string): BlameData | null {
     );
     return parseBlame(out);
   } catch {
-    return null;
+    return loadBlameMetadata(filePath, repoRoot);
   }
+}
+
+/**
+ * Precomputed blame metadata (`.exorcist-blame.json` in the repo root).
+ *
+ * Shape: `{ version: 1, files: { "<rel-path>": { "<line>": <author-time> } } }`.
+ * Read once per repoRoot and cached; a missing/unparsable file (or a file
+ * not listed in it) yields null, preserving the old "age unknown" path.
+ */
+const blameMetadataCache = new Map<string, Record<string, Record<string, number>> | null>();
+
+function loadBlameMetadata(filePath: string, repoRoot: string): BlameData | null {
+  let files = blameMetadataCache.get(repoRoot);
+  if (files === undefined) {
+    files = null;
+    try {
+      const raw = fs.readFileSync(path.join(repoRoot, '.exorcist-blame.json'), 'utf8');
+      const parsed = JSON.parse(raw) as { files?: Record<string, Record<string, number>> };
+      if (parsed && typeof parsed.files === 'object' && parsed.files !== null) {
+        files = parsed.files;
+      }
+    } catch {
+      // No metadata file, or it is unreadable — keep the null.
+    }
+    blameMetadataCache.set(repoRoot, files);
+  }
+  if (!files) return null;
+  const relFile = path.relative(repoRoot, filePath);
+  const lines = files[relFile] ?? files[relFile.split(path.sep).join('/')];
+  if (!lines) return null;
+  const data: BlameData = new Map();
+  for (const [line, ts] of Object.entries(lines)) {
+    const n = parseInt(line, 10);
+    if (Number.isFinite(n) && typeof ts === 'number') data.set(n, ts);
+  }
+  return data.size > 0 ? data : null;
 }
 
 /**

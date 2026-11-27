@@ -33,20 +33,35 @@ npx tsx apps/web/server.ts
 npm run dev
 ```
 
-## Deploy (Render, free tier)
+## Deploy (Vercel Hobby, free tier — no card)
 
-`render.yaml` at the repo root is a Render Blueprint: one Node web service,
-build `npm install --include=dev && npm run build`, start
-`npx tsx apps/web/server.ts`. In production the same server serves the built
-dashboard from `apps/web/dist` on the same `$PORT` — no second process.
+`vercel.json` at the repo root deploys the dashboard as a static site
+(`apps/web/dist`) plus the API as serverless functions (`api/analyze.ts`,
+`api/patch.ts`, `api/pr.ts` — the same routes as `apps/web/server.ts`,
+which stays for local single-port use). Vercel Hobby is free with no
+credit card and no expiry.
 
-Deploy: Render dashboard → New → Blueprint → pick this repo → deploy.
-The build also runs `packages/engine/fixtures/haunted/setup-git.sh` so the
-bundled haunted fixture has its backdated git history (TODO aging needs it).
+Deploy: [vercel.com](https://vercel.com) → sign up with GitHub → Add New →
+Project → import this repo → Deploy. No settings to change: the build
+command, output directory, and function file includes all come from
+`vercel.json`.
+
+Why serverless needs one extra file: the functions run without git, so the
+TODO detector reads precomputed blame ages from
+`packages/engine/fixtures/haunted/.exorcist-blame.json` (generated from the
+fixture's backdated 2020-01-01 commit). The fixture reports the same
+numbers on Vercel as locally — verified end to end before this deploy.
 
 Try it on the live app: the path box comes prefilled with
 `packages/engine/fixtures/haunted` — just hit Analyze (score 38, 13 ghosts).
-Free tier sleeps after ~15 min idle; first load after sleep takes ~30–60 s.
+Serverless functions cold-start in a few seconds after idle; there is no
+15-minute sleep like Render's free tier.
+
+Note: `render.yaml` is still in the repo, but Render is not usable for this
+project right now — a fresh Render account demands a credit card even for
+the free Blueprint (account-level anti-fraud flag, 27 Nov 2026). Koyeb is
+also out: its free tier closed to new sign-ups after the Mistral AI
+acquisition (Sep 2026).
 
 
 ## How Kiro was used
