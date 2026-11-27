@@ -1,0 +1,20 @@
+{
+  "name": "@repo-exorcist/cli",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "repo-exorcist": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "typecheck": "tsc --noEmit --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@repo-exorcist/engine": "*"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.8"
+  }
+}

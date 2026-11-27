@@ -1,0 +1,84 @@
+/**
+ * todos.test.ts — unit tests for the haunted TODO detector.
+ */
+
+import { describe, it, expect, beforeAll } from 'vitest';
+import { collectFiles } from '../src/collect.js';
+import { buildGraph } from '../src/graph.js';
+import { detectHauntedTodos } from '../src/todos.js';
+import { HAUNTED_ROOT, CLEAN_ROOT, ensureHauntedGit } from './fixtures.js';
+
+// ---------------------------------------------------------------------------
+// Haunted fixture — with git history
+// ---------------------------------------------------------------------------
+
+describe('haunted-todo detector — haunted fixture', () => {
+  let todoGhosts: ReturnType<typeof detectHauntedTodos>;
+
+  beforeAll(() => {
+    // Ensure git history is in place for age detection.
+    ensureHauntedGit();
+
+    const { sourceFiles } = collectFiles(HAUNTED_ROOT);
+    const graph = buildGraph(HAUNTED_ROOT, sourceFiles);
+    todoGhosts = detectHauntedTodos({
+      program: graph.program,
+      repoRoot: HAUNTED_ROOT,
+      sourceFiles,
+    });
+  });
+
+  it('detects at least one haunted TODO', () => {
+    expect(todoGhosts.length).toBeGreaterThan(0);
+  });
+
+  it('all detected TODOs are in old-todos.ts', () => {
+    for (const g of todoGhosts) {
+      expect(g.file).toContain('old-todos');
+    }
+  });
+
+  it('ghost type is haunted-todo', () => {
+    for (const g of todoGhosts) {
+      expect(g.type).toBe('haunted-todo');
+    }
+  });
+
+  it('safeToRemove is false for TODOs', () => {
+    for (const g of todoGhosts) {
+      expect(g.safeToRemove).toBe(false);
+    }
+  });
+
+  it('TODOs are either age-known and haunted, or age-unknown', () => {
+    for (const g of todoGhosts) {
+      if (g.ageDays !== undefined) {
+        // With git history set up, the age should be > 180 days (year 2020).
+        expect(g.ageDays).toBeGreaterThan(180);
+      }
+      // Otherwise ageDays is undefined — "age unknown" mode; still reported.
+    }
+  });
+
+  it('ghost ids are unique', () => {
+    const ids = todoGhosts.map(g => g.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Clean fixture
+// ---------------------------------------------------------------------------
+
+describe('haunted-todo detector — clean fixture', () => {
+  it('finds zero haunted TODOs', () => {
+    const { sourceFiles } = collectFiles(CLEAN_ROOT);
+    const graph = buildGraph(CLEAN_ROOT, sourceFiles);
+    const ghosts = detectHauntedTodos({
+      program: graph.program,
+      repoRoot: CLEAN_ROOT,
+      sourceFiles,
+    });
+    expect(ghosts).toHaveLength(0);
+  });
+});

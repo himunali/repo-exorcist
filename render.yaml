@@ -1,0 +1,14 @@
+# Render blueprint — Repo Exorcist (free tier).
+# Deploy: Render dashboard → New → Blueprint → pick himunali/repo-exorcist.
+# The free web service sleeps after ~15 min idle; first load after sleep
+# takes ~30-60 s to wake. The Devpost "Try it out" section says so.
+services:
+  - type: web
+    name: repo-exorcist
+    env: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build && bash packages/engine/fixtures/haunted/setup-git.sh
+    startCommand: npx tsx apps/web/server.ts
+    envVars:
+      - key: NODE_VERSION
+        value: 22

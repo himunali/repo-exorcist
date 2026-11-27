@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.tsbuildinfo
+# Build info files carry absolute checkout paths — they break a fresh
+# checkout's typecheck (stale TS6305) if copied or committed.
+build/
+coverage/
+*.log
+.env
+.DS_Store
+# NOTE: .kiro is intentionally NOT ignored — Kiroween requires it at repo root.
+# The haunted fixture's .git is a test artifact: the test setup regenerates
+# it via fixtures/haunted/setup-git.sh (backdated commits for TODO aging).
+# It must never be committed — a nested .git makes `git add` treat the
+# fixture as an embedded repo (gitlink) instead of plain files.
+packages/engine/fixtures/haunted/.git/

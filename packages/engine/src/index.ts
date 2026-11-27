@@ -1,0 +1,23 @@
+// Engine entry point.
+export type { Ghost, GhostType, Report } from './types.js';
+export type { CollectResult } from './collect.js';
+export { collectFiles } from './collect.js';
+export type { ImportEdge, UnresolvedImport, ImportGraph } from './graph.js';
+export { buildProgram, buildImportGraph, buildGraph, countLoc } from './graph.js';
+export { buildEntrypointSet, isEntrypointByName } from './entrypoints.js';
+export type { DeadCodeInput } from './dead-code.js';
+export { detectDeadCode } from './dead-code.js';
+export type { ZombieInput } from './zombies.js';
+export { detectZombieDeps } from './zombies.js';
+export type { TodoInput } from './todos.js';
+export { detectHauntedTodos } from './todos.js';
+export type { GhostFileInput } from './ghosts.js';
+export { detectGhostFiles } from './ghosts.js';
+export { computeScore, severityFor } from './score.js';
+export { templateEpitaph, rewriteEpitaph, rewriteAllEpitaphs } from './epitaphs.js';
+export type { PatchResult } from './patch.js';
+export { buildPatch } from './patch.js';
+export type { PrOutcome, OpenPrOptions } from './pr.js';
+export { openPr } from './pr.js';
+export type { AnalyzeOptions } from './analyze.js';
+export { analyze } from './analyze.js';
