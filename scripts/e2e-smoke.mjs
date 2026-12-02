@@ -6,8 +6,8 @@
  * Requires a built tree: `npm run build` first (checks dist files exist).
  *
  * Checks:
- *   1. CLI --json on the haunted fixture → score 38, 13 ghosts.
- *   2. POST /api/analyze on a live API server → 200, score 38, 13 ghosts.
+ *   1. CLI --json on the haunted fixture → score 36, 12 ghosts.
+ *   2. POST /api/analyze on a live API server → 200, score 36, 12 ghosts.
  *   3. POST /api/patch → 200, non-empty unified diff.
  *   4. POST /api/analyze with an empty body → 400.
  *
@@ -73,8 +73,8 @@ async function main() {
   let cliReport = null;
   try { cliReport = JSON.parse(cli.stdout); } catch { /* handled by the check */ }
   check('CLI --json exits 0', cli.code === 0, `exit ${cli.code}`);
-  check('CLI score is 38', cliReport?.score === 38, `got ${cliReport?.score}`);
-  check('CLI finds 13 ghosts', cliReport?.ghosts?.length === 13, `got ${cliReport?.ghosts?.length}`);
+  check('CLI score is 36', cliReport?.score === 36, `got ${cliReport?.score}`);
+  check('CLI finds 12 ghosts', cliReport?.ghosts?.length === 12, `got ${cliReport?.ghosts?.length}`);
 
   // 2-4. Live API server.
   const server = spawn('npx', ['--yes', 'tsx', 'apps/web/server.ts'], {
@@ -92,8 +92,8 @@ async function main() {
     });
     const analyzeBody = await analyzeRes.json().catch(() => null);
     check('POST /api/analyze → 200', analyzeRes.status === 200, `got ${analyzeRes.status}`);
-    check('API score is 38', analyzeBody?.score === 38, `got ${analyzeBody?.score}`);
-    check('API finds 13 ghosts', analyzeBody?.ghosts?.length === 13, `got ${analyzeBody?.ghosts?.length}`);
+    check('API score is 36', analyzeBody?.score === 36, `got ${analyzeBody?.score}`);
+    check('API finds 12 ghosts', analyzeBody?.ghosts?.length === 12, `got ${analyzeBody?.ghosts?.length}`);
 
     const patchRes = await fetch(`${BASE}/api/patch`, {
       method: 'POST',

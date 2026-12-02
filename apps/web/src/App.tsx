@@ -378,6 +378,9 @@ export default function App() {
                 <span className="count-chip">📝 <strong>{report.counts['haunted-todo']}</strong> haunted TODOs</span>
                 <span className="count-chip">👻 <strong>{report.counts['ghost-file']}</strong> ghost files</span>
               </div>
+              <p style={{ color: 'var(--text-dim)', fontSize: '0.8rem', marginTop: '0.5rem' }}>
+                Score = min(100, round(weighted ghosts / √LOC × 10)). Weights: dead code 3 · zombie dep 2 · ghost file 2 · haunted TODO 1.
+              </p>
             </div>
           </section>
 

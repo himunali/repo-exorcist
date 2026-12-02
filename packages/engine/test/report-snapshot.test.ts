@@ -38,14 +38,14 @@ describe('haunted fixture — full report snapshot', () => {
     const report = await analyze({ repoRoot: HAUNTED_ROOT });
 
     // Stable scalars, asserted directly (not just via the snapshot).
-    expect(report.score).toBe(38);
+    expect(report.score).toBe(36);
     expect(report.filesAnalyzed).toBe(4);
     expect(report.loc).toBe(48);
-    expect(report.ghosts).toHaveLength(13);
+    expect(report.ghosts).toHaveLength(12);
     expect(report.counts).toEqual({
       'dead-code': 4,
       'zombie-dep': 3,
-      'haunted-todo': 4,
+      'haunted-todo': 3,
       'ghost-file': 2,
     });
 

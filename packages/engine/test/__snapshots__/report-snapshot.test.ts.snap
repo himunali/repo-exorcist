@@ -6,7 +6,7 @@ exports[`haunted fixture — full report snapshot > matches the pinned report 1`
   "counts": {
     "dead-code": 4,
     "ghost-file": 2,
-    "haunted-todo": 4,
+    "haunted-todo": 3,
     "zombie-dep": 3,
   },
   "filesAnalyzed": 4,
@@ -80,21 +80,9 @@ exports[`haunted fixture — full report snapshot > matches the pinned report 1`
     },
     {
       "ageDays": -1,
-      "epitaph": "This HACK has haunted the codebase for <N> days. The developer who wrote it may no longer be with us.",
-      "file": "src/old-todos.ts",
-      "id": "haunted-todo-0",
-      "line": 1,
-      "safeToRemove": false,
-      "severity": "medium",
-      "symbol": "* old-todos.ts — contains TODO/FIXME comments that will be aged via git.
- * The git setup script backdates these commits",
-      "type": "haunted-todo",
-    },
-    {
-      "ageDays": -1,
       "epitaph": "This TODO has haunted the codebase for <N> days. The developer who wrote it may no longer be with us.",
       "file": "src/old-todos.ts",
-      "id": "haunted-todo-1",
+      "id": "haunted-todo-0",
       "line": 6,
       "safeToRemove": false,
       "severity": "medium",
@@ -105,7 +93,7 @@ exports[`haunted fixture — full report snapshot > matches the pinned report 1`
       "ageDays": -1,
       "epitaph": "This FIXME has haunted the codebase for <N> days. The developer who wrote it may no longer be with us.",
       "file": "src/old-todos.ts",
-      "id": "haunted-todo-2",
+      "id": "haunted-todo-1",
       "line": 8,
       "safeToRemove": false,
       "severity": "medium",
@@ -116,7 +104,7 @@ exports[`haunted fixture — full report snapshot > matches the pinned report 1`
       "ageDays": -1,
       "epitaph": "This HACK has haunted the codebase for <N> days. The developer who wrote it may no longer be with us.",
       "file": "src/old-todos.ts",
-      "id": "haunted-todo-3",
+      "id": "haunted-todo-2",
       "line": 12,
       "safeToRemove": false,
       "severity": "medium",
@@ -144,6 +132,6 @@ exports[`haunted fixture — full report snapshot > matches the pinned report 1`
   ],
   "loc": 48,
   "repo": "<repo>",
-  "score": 38,
+  "score": 36,
 }
 `;

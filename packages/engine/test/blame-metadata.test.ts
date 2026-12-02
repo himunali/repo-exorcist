@@ -57,20 +57,20 @@ describe('haunted fixture — blame metadata fallback (no git)', () => {
     ]);
 
     // Same headline numbers as the pinned snapshot.
-    expect(withoutGit.score).toBe(38);
+    expect(withoutGit.score).toBe(36);
     expect(withoutGit.filesAnalyzed).toBe(4);
     expect(withoutGit.loc).toBe(48);
-    expect(withoutGit.ghosts).toHaveLength(13);
+    expect(withoutGit.ghosts).toHaveLength(12);
     expect(withoutGit.counts).toEqual({
       'dead-code': 4,
       'zombie-dep': 3,
-      'haunted-todo': 4,
+      'haunted-todo': 3,
       'ghost-file': 2,
     });
 
     // The TODO ages come from the metadata file, not the "age unknown" path.
     const todos = withoutGit.ghosts.filter((g) => g.type === 'haunted-todo');
-    expect(todos).toHaveLength(4);
+    expect(todos).toHaveLength(3);
     for (const todo of todos) {
       expect(todo.ageDays).toBeDefined();
       expect(todo.ageDays).toBeGreaterThan(180);

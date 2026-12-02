@@ -2,7 +2,10 @@
  * todos.test.ts — unit tests for the haunted TODO detector.
  */
 
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { collectFiles } from '../src/collect.js';
 import { buildGraph } from '../src/graph.js';
 import { detectHauntedTodos } from '../src/todos.js';
@@ -80,5 +83,84 @@ describe('haunted-todo detector — clean fixture', () => {
       sourceFiles,
     });
     expect(ghosts).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Prose mentions are not tasks (first-token rule)
+// ---------------------------------------------------------------------------
+
+describe('haunted-todo detector — prose mentions', () => {
+  let tmpRoot: string;
+
+  beforeAll(() => {
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'exorcist-todo-'));
+    fs.writeFileSync(
+      path.join(tmpRoot, 'prose.ts'),
+      [
+        '// This file contains TODO/FIXME comments that are tracked in Jira.',
+        '// Remember the TODO below before release.',
+        'export const a = 1;',
+        '',
+      ].join('\n'),
+    );
+    fs.writeFileSync(
+      path.join(tmpRoot, 'tasks.ts'),
+      [
+        '// TODO: refactor this module',
+        '// FIXME: handle unicode properly',
+        '/* HACK: temporary workaround */',
+        'export const b = 2;',
+        '',
+      ].join('\n'),
+    );
+    fs.writeFileSync(
+      path.join(tmpRoot, 'header.ts'),
+      [
+        '/*',
+        ' * header.ts — contains TODO/FIXME comments that will be aged.',
+        ' * The git setup script backdates these commits.',
+        ' */',
+        'export const c = 3;',
+        '',
+      ].join('\n'),
+    );
+    fs.writeFileSync(
+      path.join(tmpRoot, 'bare.ts'),
+      ['// TODO', 'export const d = 4;', ''].join('\n'),
+    );
+  });
+
+  afterAll(() => {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  });
+
+  function detectInTmp(): ReturnType<typeof detectHauntedTodos> {
+    const { sourceFiles } = collectFiles(tmpRoot);
+    const graph = buildGraph(tmpRoot, sourceFiles);
+    return detectHauntedTodos({
+      program: graph.program,
+      repoRoot: tmpRoot,
+      sourceFiles,
+    });
+  }
+
+  it('ignores prose that merely mentions TODO/FIXME mid-sentence', () => {
+    const ghosts = detectInTmp();
+    const files = ghosts.map((g) => g.file);
+    expect(files).not.toContain(expect.stringContaining('prose.ts'));
+    expect(files).not.toContain(expect.stringContaining('header.ts'));
+    expect(files).not.toContain(expect.stringContaining('bare.ts'));
+  });
+
+  it('still reports canonical TODO: / FIXME: / HACK: tasks', () => {
+    const ghosts = detectInTmp();
+    const taskGhosts = ghosts.filter((g) => g.file.includes('tasks.ts'));
+    expect(taskGhosts).toHaveLength(3);
+    expect(taskGhosts.map((g) => g.symbol)).toEqual([
+      'TODO: refactor this module',
+      'FIXME: handle unicode properly',
+      'HACK: temporary workaround',
+    ]);
   });
 });

@@ -30,8 +30,14 @@ import type { Ghost } from './types.js';
 
 const HAUNTED_THRESHOLD_DAYS = 180;
 
-/** Patterns that mark a comment as a TODO candidate. */
-const TODO_RE = /\b(TODO|FIXME|HACK|XXX)\b/i;
+/**
+ * Matches a TODO/FIXME/HACK/XXX keyword only when it is the FIRST token of
+ * the comment text — i.e. it appears at the very start (after stripping
+ * delimiters and whitespace) and is immediately followed by a colon, a
+ * dash, or whitespace plus more text.  This prevents prose mentions like
+ * "this file contains TODO/FIXME comments" from being reported as tasks.
+ */
+const TODO_TASK_RE = /^(TODO|FIXME|HACK|XXX)(?::|-|\s+\S)/i;
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -101,8 +107,27 @@ interface TodoComment {
 }
 
 /**
- * Walk the AST of `sf` collecting all comment ranges that contain a
- * TODO/FIXME/HACK/XXX keyword.
+ * Strip comment delimiters from a raw comment range, yielding the plain
+ * text. Removes the leading `//` or block-comment markers and the
+ * leading `*` on block-comment continuation lines; line breaks are kept
+ * so multi-line headers stay readable in the symbol.
+ */
+function stripCommentDelimiters(raw: string): string {
+  const withoutDelimiters = raw
+    .replace(/^\/\/\s*/, '')
+    .replace(/^\/\*+\s*/, '')
+    .replace(/\s*\*+\/$/, '');
+  const lines = withoutDelimiters
+    .split('\n')
+    .map((line) => line.replace(/^\s*\*\s?/, ''));
+  return lines.join('\n').trim();
+}
+
+/**
+ * Walk the AST of `sf` collecting comment ranges that ARE a TODO task:
+ * the keyword (TODO/FIXME/HACK/XXX) must be the first token of the
+ * cleaned comment text. Prose that merely mentions a keyword
+ * mid-sentence ("this file contains TODO/FIXME comments") is not a task.
  */
 function extractTodoComments(sf: ts.SourceFile, src: string): TodoComment[] {
   const seen = new Set<number>();
@@ -115,16 +140,11 @@ function extractTodoComments(sf: ts.SourceFile, src: string): TodoComment[] {
       seen.add(r.pos);
 
       const raw = src.slice(r.pos, r.end);
-      const match = TODO_RE.exec(raw);
+      const text = stripCommentDelimiters(raw);
+      const match = TODO_TASK_RE.exec(text);
       if (!match) continue;
 
       const { line } = sf.getLineAndCharacterOfPosition(r.pos);
-      // Strip comment delimiters for the symbol text.
-      const text = raw
-        .replace(/^\/\/\s*/, '')
-        .replace(/^\/\*+\s*/, '')
-        .replace(/\s*\*+\/$/, '')
-        .trim();
 
       results.push({ line: line + 1, keyword: match[1]!, text });
     }

@@ -53,7 +53,7 @@ fixture's backdated 2020-01-01 commit). The fixture reports the same
 numbers on Vercel as locally — verified end to end before this deploy.
 
 Try it on the live app: the path box comes prefilled with
-`packages/engine/fixtures/haunted` — just hit Analyze (score 38, 13 ghosts).
+`packages/engine/fixtures/haunted` — just hit Analyze (score 36, 12 ghosts).
 Serverless functions cold-start in a few seconds after idle; there is no
 15-minute sleep like Render's free tier.
 
@@ -72,7 +72,7 @@ acquisition (Sep 2026).
 - **Steering**: `.kiro/steering/` holds product, tech, and structure rules
   (TypeScript only, TS compiler API, never regex source code for usage).
 - **Verification gates**: every phase ends with `tsc --noEmit`, `vitest run`,
-  and a live smoke test before the next phase starts (82 tests passing,
+  and a live smoke test before the next phase starts (85 tests passing,
   including a snapshot test pinning the full haunted-fixture report).
 - **Phase 7, finished by hand**: Kiro hit its monthly usage limit halfway
   through phase 7, so the remaining gates were completed without it — a
@@ -89,7 +89,9 @@ acquisition (Sep 2026).
 
 - Local repo paths only in v1 — no cloning from a URL yet (clone the repo
   yourself first, then point the tool at the folder).
-- The TODO detector can flag prose that merely mentions "TODO" in a comment.
+- The TODO detector only reports TODO/FIXME/HACK/XXX when the keyword is
+  the first token of a comment — prose that merely mentions one
+  mid-sentence is ignored.
 - Epitaph rewrites via LLM are optional (OpenRouter free models); without a
   key the built-in templates are used.
 
