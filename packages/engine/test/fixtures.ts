@@ -13,6 +13,7 @@ const FIXTURES_DIR = path.resolve(import.meta.dirname, '..', 'fixtures');
 
 export const HAUNTED_ROOT = path.join(FIXTURES_DIR, 'haunted');
 export const CLEAN_ROOT   = path.join(FIXTURES_DIR, 'clean');
+export const FRAMEWORK_ROUTES_ROOT = path.join(FIXTURES_DIR, 'framework-routes');
 
 /**
  * Ensure the haunted fixture has a git history.

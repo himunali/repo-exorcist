@@ -9,6 +9,16 @@
  *   - test files  (*.test.*, *.spec.*, __tests__/)
  *   - config files (*.config.*, well-known config names)
  *   - CLI bin files (resolved from package.json bin)
+ *   - framework route files (Vercel `api/`, Next.js `pages/api/` and
+ *     App Router `route.*` / `page.*`) — their exports are invoked by
+ *     the framework runtime, never imported by repo code. Without this,
+ *     the dead-code detector flags the handler AND (via the transitive
+ *     closure) everything the handler alone references. Real case
+ *     (KAN-1): Vercel handlers in `api/` were not entrypoints, so their
+ *     `export default handler` was flagged dead, the api/ files became
+ *     "effectively dead", and the closure then killed `HandlerReq` /
+ *     `HandlerRes` / `sendJson` / `readJsonBody` / `resolveRepoPath` in
+ *     `api/_lib.ts` — all live code.
  */
 
 import * as path from 'node:path';
@@ -77,6 +87,13 @@ export function buildEntrypointSet(
     if (isEntrypointByName(f)) entrypoints.add(f);
   }
 
+  // 1b. Framework route files (Vercel / Next.js) — needs the repo-relative
+  // path, so it lives here rather than in isEntrypointByName.
+  for (const f of sourceFiles) {
+    const rel = path.relative(repoRoot, f).split(path.sep).join('/');
+    if (isFrameworkRoute(rel)) entrypoints.add(f);
+  }
+
   // 2. package.json main / bin / exports fields.
   for (const pkgPath of packageJsonFiles) {
     const pkgDir = path.dirname(pkgPath);
@@ -108,6 +125,48 @@ export function isEntrypointByName(filePath: string): boolean {
   // Files inside __tests__ or __mocks__ directories.
   if (filePath.includes(path.sep + '__tests__' + path.sep)) return true;
   if (filePath.includes(path.sep + '__mocks__' + path.sep)) return true;
+
+  return false;
+}
+
+/**
+ * Returns true when a repo-relative posix path (`api/handler.ts`,
+ * `pages/api/users.ts`, `app/blog/route.ts`, ...) is a framework route
+ * file — a file whose exports are invoked by the framework runtime
+ * (Vercel / Next.js), never imported by repo code.
+ *
+ * Covered conventions:
+ *   - Vercel serverless functions: `api/<name>` at the project root, and
+ *     `apps/<name>/api/<name>` in monorepos.
+ *   - Next.js Pages Router API routes: `pages/api/<name>` and
+ *     `src/pages/api/<name>`.
+ *   - Next.js App Router: `app/…/route.*` and `app/…/page.*`
+ *     (including under `src/app/`).
+ *
+ * Files whose basename — or any parent directory — starts with `_` are
+ * helpers, NOT routes — Vercel never treats `_lib.ts` as an endpoint,
+ * and Next.js ignores underscore-prefixed segments. Those helpers stay
+ * analysable, so a genuinely dead export in `api/_lib.ts` is still caught.
+ */
+export function isFrameworkRoute(relPosix: string): boolean {
+  const segs = relPosix.split('/');
+  const base = segs[segs.length - 1] ?? '';
+  // Any `_`-prefixed segment (file or directory) is a helper, not a route:
+  // Vercel never treats `_lib.ts` as an endpoint, and Next.js treats
+  // underscore-prefixed folders as private.
+  if (segs.some(s => s.startsWith('_'))) return false;
+  const stem = base.replace(/\.[cm]?[jt]sx?$/, '');
+
+  // Vercel: api/<name> at the project root, or apps/<name>/api/<name>.
+  if (segs[0] === 'api') return true;
+  if (segs[0] === 'apps' && segs[2] === 'api') return true;
+
+  // Next.js Pages Router: pages/api/<name> or src/pages/api/<name>.
+  const apiIdx = segs.indexOf('api');
+  if (apiIdx !== -1 && segs[apiIdx - 1] === 'pages') return true;
+
+  // Next.js App Router: app/**/route.* and app/**/page.*.
+  if ((stem === 'route' || stem === 'page') && segs.includes('app')) return true;
 
   return false;
 }
